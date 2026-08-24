@@ -12,7 +12,9 @@ const app = {
     activeWorkerModalId: null,
     cameraStream: null,
     capturedSelfieBlob: null,
-    company: null
+    company: null,
+    deferredInstallPrompt: null,
+    gpsLocation: null
   },
 
   // API helper with authentication token
@@ -176,7 +178,63 @@ const app = {
       default:
         this.renderLanding(container);
     }
+    this.renderMobileBottomNav();
     lucide.createIcons();
+  },
+
+  // Render Native Mobile App Bottom Navigation Bar
+  renderMobileBottomNav() {
+    const nav = document.getElementById('mobile-bottom-nav-container');
+    if (!nav) return;
+
+    if (this.state.view === 'owner-portal') {
+      nav.classList.remove('hidden');
+      const tab = this.state.ownerTab;
+      nav.innerHTML = `
+        <button onclick="app.switchOwnerTab('dashboard')" class="nav-item ${tab === 'dashboard' ? 'active' : ''}">
+          <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
+          <span>Dashboard</span>
+        </button>
+        <button onclick="app.switchOwnerTab('staff')" class="nav-item ${tab === 'staff' ? 'active' : ''}">
+          <i data-lucide="users" class="w-5 h-5"></i>
+          <span>Staff</span>
+        </button>
+        <button onclick="app.switchOwnerTab('attendance')" class="nav-item ${tab === 'attendance' ? 'active' : ''}">
+          <i data-lucide="calendar-check" class="w-5 h-5"></i>
+          <span>Attendance</span>
+        </button>
+        <button onclick="app.switchOwnerTab('advances')" class="nav-item ${tab === 'advances' ? 'active' : ''}">
+          <i data-lucide="banknote" class="w-5 h-5"></i>
+          <span>Advances</span>
+        </button>
+        <button onclick="app.switchOwnerTab('clients')" class="nav-item ${tab === 'clients' ? 'active' : ''}">
+          <i data-lucide="tractor" class="w-5 h-5"></i>
+          <span>Clients</span>
+        </button>
+      `;
+    } else if (this.state.view === 'employee-portal') {
+      nav.classList.remove('hidden');
+      nav.innerHTML = `
+        <button onclick="app.openSelfieCameraModal()" class="nav-item active text-emerald-400">
+          <i data-lucide="camera" class="w-5 h-5 text-emerald-400"></i>
+          <span>Take Selfie</span>
+        </button>
+        <button onclick="window.scrollTo({top: 400, behavior: 'smooth'})" class="nav-item">
+          <i data-lucide="calendar" class="w-5 h-5"></i>
+          <span>Calendar</span>
+        </button>
+        <button onclick="app.loadEmployeeCalendarData()" class="nav-item">
+          <i data-lucide="refresh-cw" class="w-5 h-5"></i>
+          <span>Refresh</span>
+        </button>
+        <button onclick="app.logout()" class="nav-item text-rose-400">
+          <i data-lucide="log-out" class="w-5 h-5 text-rose-400"></i>
+          <span>Logout</span>
+        </button>
+      `;
+    } else {
+      nav.classList.add('hidden');
+    }
   },
 
   // ==========================================
@@ -207,6 +265,14 @@ const app = {
           <p class="text-sm sm:text-base text-slate-400 max-w-2xl mx-auto mt-3">
             Digital Workplace & Attendance Management System with live selfie check-in, automatic salary & advance deduction, staff records, and client management.
           </p>
+
+          <!-- 📲 1-Tap Mobile App Install Banner -->
+          <div class="mt-5 flex items-center justify-center gap-3">
+            <button onclick="app.promptInstallPWA()" class="py-2.5 px-5 rounded-2xl bg-gradient-to-r from-brand-600 via-emerald-500 to-teal-500 hover:from-brand-500 text-white font-bold text-xs sm:text-sm flex items-center gap-2 shadow-lg shadow-brand-500/25 border border-brand-400/40 transition-all">
+              <i data-lucide="download" class="w-4 h-4"></i>
+              <span>📲 Install Android App / ॲप इन्स्टॉल करा</span>
+            </button>
+          </div>
         </div>
 
         <!-- Two Login Cards -->
@@ -1865,6 +1931,17 @@ const app = {
           </div>
         </div>
 
+        <!-- Quick Share & Print Actions -->
+        <div class="flex items-center gap-2 flex-wrap">
+          <button onclick="app.shareSalaryOnWhatsApp('${employee.name}', '${employee.phone}', '${this.state.selectedMonth}', ${stats.effectiveWorkedDays}, ${salary.rate}, ${salary.grossSalary}, ${salary.totalAdvance}, ${salary.netPayable})" class="flex-1 py-2 px-3 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-md">
+            <span>📱 Share Pay Slip on WhatsApp</span>
+          </button>
+          <button onclick="app.printSalaryVoucher('${employee.name}', '${employee.phone}', '${employee.designation}', '${this.state.selectedMonth}', ${stats.effectiveWorkedDays}, ${salary.rate}, ${salary.grossSalary}, ${salary.totalAdvance}, ${salary.netPayable})" class="py-2 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-xs border border-slate-700 flex items-center justify-center gap-1.5">
+            <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+            <span>Print / PDF Voucher</span>
+          </button>
+        </div>
+
         <!-- Color-Coded Calendar Grid -->
         <div class="space-y-3">
           <div class="flex items-center justify-between">
@@ -2757,10 +2834,174 @@ const app = {
     } catch (err) {
       console.error(err);
     }
+  },
+
+  // ==========================================
+  // TOP-LEVEL FEATURE: WHATSAPP PAY SLIP SHARING
+  // ==========================================
+  shareSalaryOnWhatsApp(name, phone, month, days, rate, gross, advance, net) {
+    const text = 
+      `🌾 *राम लक्ष्मी कृषी सेवा - पगार पावती (Salary Slip)* 🌾\n\n` +
+      `👤 *कामगार नाव:* ${name}\n` +
+      `📱 *फोन:* ${phone}\n` +
+      `📅 *महिना:* ${month}\n` +
+      `--------------------------------\n` +
+      `✅ *एकूण कामाचे दिवस:* ${days} दिवस\n` +
+      `💵 *पगार दर:* ₹${rate}\n` +
+      `💰 *एकूण रक्कम (Gross):* ₹${gross}\n` +
+      `🔻 *उचल वजा (Advance):* -₹${advance}\n` +
+      `--------------------------------\n` +
+      `🌟 *शिल्लक देय पगार (Net Pay):* *₹${net}*\n` +
+      `--------------------------------\n` +
+      `👑 *मालक:* रोहित (+91 98765 43210)\n` +
+      `📍 *राम लक्ष्मी कृषी सेवा*`;
+
+    const encoded = encodeURIComponent(text);
+    const cleanPhone = phone ? phone.replace(/[^0-9]/g, '') : '';
+    const url = cleanPhone.length >= 10 
+      ? `https://wa.me/91${cleanPhone.slice(-10)}?text=${encoded}`
+      : `https://wa.me/?text=${encoded}`;
+
+    window.open(url, '_blank');
+  },
+
+  // ==========================================
+  // TOP-LEVEL FEATURE: PRINTABLE SALARY VOUCHER (PDF STYLE)
+  // ==========================================
+  printSalaryVoucher(name, phone, designation, month, days, rate, gross, advance, net) {
+    const printWindow = window.open('', '_blank');
+    if (!printWindow) {
+      this.showToast('Please allow popups to view printable voucher', 'error');
+      return;
+    }
+
+    const html = `
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <title>Payment Voucher - ${name} (${month})</title>
+        <style>
+          body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; padding: 30px; color: #1e293b; }
+          .voucher { max-width: 650px; margin: 0 auto; border: 2px solid #0f172a; padding: 25px; border-radius: 12px; }
+          .header { text-align: center; border-bottom: 2px dashed #94a3b8; padding-bottom: 15px; margin-bottom: 20px; }
+          .header h1 { margin: 0; color: #15803d; font-size: 24px; text-transform: uppercase; }
+          .header h2 { margin: 4px 0 0 0; color: #475569; font-size: 16px; }
+          .header p { margin: 4px 0 0 0; color: #64748b; font-size: 12px; }
+          .badge { display: inline-block; background: #dcfce7; color: #166534; font-weight: bold; padding: 4px 12px; border-radius: 20px; font-size: 12px; margin-top: 8px; }
+          .grid { display: flex; justify-content: space-between; margin-bottom: 15px; font-size: 13px; }
+          table { width: 100%; border-collapse: collapse; margin: 20px 0; font-size: 14px; }
+          th, td { border: 1px solid #cbd5e1; padding: 10px 12px; text-align: left; }
+          th { background-color: #f1f5f9; color: #334155; }
+          .net-row { background-color: #f0fdf4; font-weight: bold; font-size: 16px; color: #15803d; }
+          .signatures { display: flex; justify-content: space-between; margin-top: 50px; padding-top: 10px; }
+          .sig-line { border-top: 1px solid #64748b; width: 180px; text-align: center; font-size: 12px; padding-top: 5px; color: #475569; }
+          @media print {
+            body { padding: 0; }
+            button { display: none; }
+          }
+        </style>
+      </head>
+      <body>
+        <div class="voucher">
+          <div class="header">
+            <h1>🌾 Ram Laxmi Agriculture Services 🌾</h1>
+            <h2>राम लक्ष्मी कृषी सेवा - पगार व उचल पावती</h2>
+            <p>APMC Market, Agriculture Hub, Maharashtra | Contact: +91 98765 43210</p>
+            <span class="badge">Official Staff Payment Voucher</span>
+          </div>
+
+          <div class="grid">
+            <div>
+              <strong>Worker / कामगार:</strong> ${name}<br>
+              <strong>Designation / पद:</strong> ${designation || 'Field Worker'}<br>
+              <strong>Phone / फोन:</strong> ${phone}
+            </div>
+            <div style="text-align: right;">
+              <strong>Statement Month:</strong> ${month}<br>
+              <strong>Date Issued:</strong> ${new Date().toLocaleDateString('en-IN')}<br>
+              <strong>Voucher No:</strong> RLA-${Date.now().toString().slice(-6)}
+            </div>
+          </div>
+
+          <table>
+            <thead>
+              <tr>
+                <th>Description / तपशील</th>
+                <th>Units / Days</th>
+                <th>Rate / दर</th>
+                <th style="text-align: right;">Amount (₹)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Days Worked / हजर कामाचे दिवस</td>
+                <td>${days} Days</td>
+                <td>₹${rate}</td>
+                <td style="text-align: right;">₹${gross}</td>
+              </tr>
+              <tr style="color: #dc2626;">
+                <td>Advance Cash Deductions (उचल रक्कम वजा)</td>
+                <td>-</td>
+                <td>-</td>
+                <td style="text-align: right;">- ₹${advance}</td>
+              </tr>
+              <tr class="net-row">
+                <td colspan="3">Net Amount Paid / शिल्लक पगार (Take-Home):</td>
+                <td style="text-align: right;">₹${net}</td>
+              </tr>
+            </tbody>
+          </table>
+
+          <div class="signatures">
+            <div class="sig-line">
+              कामगार सही / अंगठा<br>(Worker Signature)
+            </div>
+            <div class="sig-line">
+              मालक सही - रोहित<br>(Authorized Signatory - Rohit)
+            </div>
+          </div>
+        </div>
+
+        <div style="text-align: center; margin-top: 25px;">
+          <button onclick="window.print()" style="background: #16a34a; color: white; border: none; padding: 10px 24px; border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 14px;">
+            🖨️ Print / Save as PDF
+          </button>
+        </div>
+      </body>
+      </html>
+    `;
+
+    printWindow.document.write(html);
+    printWindow.document.close();
+  },
+
+  // ==========================================
+  // PWA INSTALL APP PROMPT
+  // ==========================================
+  promptInstallPWA() {
+    if (this.state.deferredInstallPrompt) {
+      this.state.deferredInstallPrompt.prompt();
+      this.state.deferredInstallPrompt.userChoice.then((choiceResult) => {
+        if (choiceResult.outcome === 'accepted') {
+          this.showToast('App installed on phone successfully!', 'success');
+        }
+        this.state.deferredInstallPrompt = null;
+      });
+    } else {
+      alert('To install on Android:\n1. Tap the 3 dots (⋮) in Chrome\n2. Tap "Add to Home screen" / "Install App"');
+    }
   }
 };
+
+// Listen for PWA install event
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  app.state.deferredInstallPrompt = e;
+  console.log('PWA ready for mobile install');
+});
 
 // Start application when DOM is ready
 document.addEventListener('DOMContentLoaded', () => {
   app.init();
 });
+

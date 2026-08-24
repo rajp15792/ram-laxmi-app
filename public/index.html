@@ -5,6 +5,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Ram Laxmi Agriculture Services & Kamgar Portal</title>
   
+  <!-- PWA & Mobile App Meta Tags -->
+  <link rel="manifest" href="/manifest.json">
+  <link rel="icon" type="image/svg+xml" href="/icon.svg">
+  <link rel="apple-touch-icon" href="/icon.svg">
+  <meta name="theme-color" content="#16a34a">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Ram Laxmi Agri">
+  
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Lucide Icons -->
@@ -89,8 +99,13 @@
     </div>
   </div>
 
+  <!-- Native Mobile App Bottom Navigation Bar -->
+  <div id="mobile-bottom-nav-container" class="mobile-bottom-nav sm:hidden hidden">
+    <!-- Injected via app.js -->
+  </div>
+
   <!-- Footer -->
-  <footer class="bg-slate-950 border-t border-slate-800/80 py-4 mt-auto">
+  <footer class="bg-slate-950 border-t border-slate-800/80 py-4 mt-auto mb-16 sm:mb-0">
     <div class="max-w-7xl mx-auto px-4 text-center text-xs text-slate-400 flex flex-col sm:flex-row items-center justify-between gap-2">
       <div class="flex items-center gap-2">
         <span class="inline-block w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
@@ -104,7 +119,16 @@
 
   <script src="app.js"></script>
   <script>
-    // Initialize Lucide icons on load
+    // Register Service Worker for Android PWA offline & instant load support
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('/sw.js')
+          .then(reg => console.log('PWA Service Worker registered:', reg.scope))
+          .catch(err => console.log('Service Worker registration failed:', err));
+      });
+    }
+
+    // Lucide Icons
     document.addEventListener('DOMContentLoaded', () => {
       lucide.createIcons();
     });
