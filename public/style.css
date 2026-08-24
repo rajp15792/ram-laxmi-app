@@ -1,0 +1,115 @@
+/* Custom Styles for Ram Laxmi Agri Portal */
+
+@keyframes scaleIn {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-scaleIn {
+  animation: scaleIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-fadeIn {
+  animation: fadeIn 0.25s ease-out forwards;
+}
+
+/* Calendar Date Box Styles */
+.cal-day-box {
+  aspect-ratio: 1 / 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.5rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  transition: all 0.15s ease;
+  position: relative;
+}
+
+.cal-day-box:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+}
+
+/* 🟩 Green Date Box for Present */
+.cal-present {
+  background-color: rgba(22, 163, 74, 0.25);
+  border: 2px solid #22c55e;
+  color: #86efac;
+}
+
+/* 🟥 Red Date Box for Absent */
+.cal-absent {
+  background-color: rgba(220, 38, 38, 0.25);
+  border: 2px solid #ef4444;
+  color: #fca5a5;
+}
+
+/* 🟨 Yellow Date Box for Half-Day */
+.cal-half-day {
+  background-color: rgba(202, 138, 4, 0.25);
+  border: 2px solid #eab308;
+  color: #fde047;
+}
+
+/* 🟦 Blue Date Box for Pending Selfie Approval */
+.cal-pending {
+  background-color: rgba(37, 99, 235, 0.25);
+  border: 2px solid #3b82f6;
+  color: #93c5fd;
+}
+
+/* Gray Date Box for Unmarked / Past / Future */
+.cal-unmarked {
+  background-color: rgba(30, 41, 59, 0.6);
+  border: 1px solid rgba(51, 65, 85, 0.6);
+  color: #64748b;
+}
+
+.cal-today-ring {
+  box-shadow: 0 0 0 2px #38bdf8, 0 0 12px rgba(56, 189, 248, 0.5);
+}
+
+/* Camera Video Mirror for Natural Selfie */
+.mirror-video {
+  transform: scaleX(-1);
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #0f172a;
+}
+::-webkit-scrollbar-thumb {
+  background: #334155;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #475569;
+}
+
+/* Mobile Touch Optimization */
+button, input, select, textarea {
+  touch-action: manipulation;
+}
